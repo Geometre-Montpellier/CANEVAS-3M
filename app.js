@@ -498,12 +498,10 @@
   $('#input-galerie').addEventListener('change', photosChoisies);
 
   // Appareil photo ou galerie, sans faire choisir deux fois :
-  // - iPhone : champ sans « capture » → iOS propose lui-même Prendre une photo / Photothèque ;
   // - Android 14 et + : le champ avec « capture » propose déjà le choix (vu sur Android 17) ;
-  // - Android 13 et - (S21 FE, Huawei…) : « capture » ouvre l'appareil photo sans choix → notre volet.
+  // - Android 13 et - (S21 FE, Huawei…) et iPhone (testé le 09/12/2026) : notre volet.
   function sourcePhoto() {
     const m = S.modele() || '';
-    if (/iPhone|iPad|iOS/.test(m)) return Promise.resolve('galerie');
     const a = /Android (\d+)/.exec(m);
     if (a && +a[1] >= 14) return Promise.resolve('camera');
     return choixSourcePhoto();

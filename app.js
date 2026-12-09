@@ -328,6 +328,7 @@
       ${v.maj ? `<p class="petit">Dernière modification : ${esc(v.majPar || '')} – ${fmtDate(v.maj)}</p>` : ''}
     `;
     $('#fiche').hidden = false;
+    marquerFiche();
     $('#liste').hidden = true;
     majDistanceFiche();
 
@@ -337,8 +338,10 @@
       map.setView([s.lat, s.lon], Math.max(map.getZoom(), 16));
       afficherFiche(s.id); $('#fiche').scrollTop = 0;
     });
-    document.querySelectorAll('#fiche .photo-ajout').forEach(b => b.onclick = () => {
-      const inp = $('#input-photo');
+    document.querySelectorAll('#fiche .photo-ajout').forEach(b => b.onclick = async () => {
+      // Choix à chaque fois : appareil photo (champ avec « capture ») ou photo déjà prise (champ sans)
+      const source = await choixSourcePhoto(); if (!source) return;
+      const inp = $(source === 'galerie' ? '#input-galerie' : '#input-photo');
       inp.dataset.id = id; inp.dataset.role = b.dataset.role;
       inp.multiple = b.dataset.role === 'autre';
       inp.click();
@@ -423,8 +426,17 @@
     await S.archiverVisite(id, Object.assign({}, v, patch, details.ecart != null ? { ecartGpsIgn: details.ecart } : {}));
     delete cacheArchives[id];
     toast('Visite terminée et archivée ✔');
-    $('#fiche').hidden = true; ouvert = null;   // retour à la carte
+    $('#fiche').hidden = true; ouvert = null; retirerMarqueFiche();   // retour à la carte
   }
+
+  // Bouton retour du téléphone : rabat la fiche (comme la croix) au lieu de quitter l'appli.
+  // Une entrée d'historique est ajoutée à l'ouverture de la fiche ; retour la consomme et ferme la fiche.
+  function marquerFiche() { if (!(history.state && history.state.fiche)) history.pushState({ fiche: 1 }, ''); }
+  function retirerMarqueFiche() { if (history.state && history.state.fiche) history.back(); }
+  window.addEventListener('popstate', () => {
+    document.querySelectorAll('.choix-source').forEach(d => d.remove());
+    if (!$('#fiche').hidden) { $('#fiche').hidden = true; ouvert = null; }
+  });
 
   async function rouvrir(id, caseEl) {
     if (!confirm('Rouvrir cette visite pour la refaire ?\n\nLa visite terminée précédente reste archivée telle quelle (fiche et photos) : la nouvelle visite s\'y ajoutera, elle ne la remplacera pas.')) { caseEl.checked = true; return; }
@@ -433,7 +445,7 @@
   }
 
   // ---------------- Photos ----------------
-  $('#input-photo').addEventListener('change', async (e) => {
+  const photosChoisies = async (e) => {
     const id = e.target.dataset.id, role = e.target.dataset.role || 'autre';
     const fichiers = Array.from(e.target.files || []);
     e.target.value = '';
@@ -481,7 +493,27 @@
     }
     // Proposer de pointer le repère sur chaque nouvelle photo
     for (const cle of nouvelles) await pointer(id, cle, true);
-  });
+  };
+  // 📷 : champ avec « capture » (appareil photo direct) ; 🖼 Galerie : champ sans, pour choisir une photo déjà prise
+  $('#input-photo').addEventListener('change', photosChoisies);
+  $('#input-galerie').addEventListener('change', photosChoisies);
+
+  // Petit volet en bas d'écran : 'camera', 'galerie' ou null (annulé en touchant à côté)
+  function choixSourcePhoto() {
+    return new Promise(ok => {
+      const d = document.createElement('div');
+      d.className = 'choix-source';
+      d.innerHTML = `<div><button class="btn principal" data-s="camera">📷 Prendre une photo</button>
+        <button class="btn secondaire" data-s="galerie">🖼 Choisir dans la galerie</button>
+        <button class="btn secondaire" data-s="">Annuler</button></div>`;
+      d.onclick = e => {
+        const b = e.target.closest('button');
+        if (!b && e.target !== d) return;
+        d.remove(); ok(b ? (b.dataset.s || null) : null);
+      };
+      document.body.appendChild(d);
+    });
+  }
 
   const ECART_ALERTE = 100;   // m
   function alerteEcart(texte) {
@@ -757,9 +789,9 @@
   function initUI() {
     document.querySelectorAll('[data-ferme]').forEach(b => b.onclick = () => {
       $('#' + b.dataset.ferme).hidden = true;
-      if (b.dataset.ferme === 'fiche') ouvert = null;
+      if (b.dataset.ferme === 'fiche') { ouvert = null; retirerMarqueFiche(); }
     });
-    $('#btn-liste').onclick = () => { $('#fiche').hidden = true; ouvert = null; $('#menu').hidden = true; $('#liste').hidden = false; remplirCheminement.defiler = true; remplirListe(); };
+    $('#btn-liste').onclick = () => { $('#fiche').hidden = true; ouvert = null; retirerMarqueFiche(); $('#menu').hidden = true; $('#liste').hidden = false; remplirCheminement.defiler = true; remplirListe(); };
     document.querySelectorAll('#mode-liste button').forEach(b => b.onclick = () => {
       modeListe = b.dataset.mode; try { localStorage.setItem('mode-liste', modeListe); } catch (e) {}
       remplirCheminement.defiler = true; remplirListe();

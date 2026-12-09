@@ -108,6 +108,10 @@ details.ign summary { cursor: pointer; font-weight: 600; color: var(--bleu); }
 .emplacement figcaption { font-size: .65rem; color: var(--gris); }
 .emplacement .photo-ajout { aspect-ratio: auto; min-height: 48px; font-size: .95rem; font-weight: 600; }
 .emplacement:not(.rempli) .photo-ajout { min-height: 110px; }
+.choix-source { position: fixed; inset: 0; z-index: 3000; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; }
+.choix-source > div { width: 100%; max-width: 480px; background: var(--fond); border-radius: 14px 14px 0 0; padding: 14px 14px calc(14px + var(--sab)); display: grid; gap: 10px; }
+[data-theme="dark"] .choix-source > div { background: var(--carte-fond); }
+.choix-source button { min-height: 52px; font-size: 1.05rem; }
 .case-terminee { display: flex; align-items: center; gap: 12px; margin: 18px 0 8px; padding: 14px; border: 2px solid var(--bord); border-radius: 12px; font-size: 1.1rem; font-weight: 700; color: var(--texte); cursor: pointer; }
 .case-terminee input { width: 28px; height: 28px; accent-color: var(--fait); margin: 0; }
 .case-terminee.cochee { border-color: var(--fait); background: #e3f6ea; color: #136b32; }

@@ -339,8 +339,7 @@
       afficherFiche(s.id); $('#fiche').scrollTop = 0;
     });
     document.querySelectorAll('#fiche .photo-ajout').forEach(b => b.onclick = async () => {
-      // Choix à chaque fois : appareil photo (champ avec « capture ») ou photo déjà prise (champ sans)
-      const source = await choixSourcePhoto(); if (!source) return;
+      const source = await sourcePhoto(); if (!source) return;
       const inp = $(source === 'galerie' ? '#input-galerie' : '#input-photo');
       inp.dataset.id = id; inp.dataset.role = b.dataset.role;
       inp.multiple = b.dataset.role === 'autre';
@@ -498,6 +497,17 @@
   $('#input-photo').addEventListener('change', photosChoisies);
   $('#input-galerie').addEventListener('change', photosChoisies);
 
+  // Appareil photo ou galerie, sans faire choisir deux fois :
+  // - iPhone : champ sans « capture » → iOS propose lui-même Prendre une photo / Photothèque ;
+  // - Android 14 et + : le champ avec « capture » propose déjà le choix (vu sur Android 17) ;
+  // - Android 13 et - (S21 FE, Huawei…) : « capture » ouvre l'appareil photo sans choix → notre volet.
+  function sourcePhoto() {
+    const m = S.modele() || '';
+    if (/iPhone|iPad|iOS/.test(m)) return Promise.resolve('galerie');
+    const a = /Android (\d+)/.exec(m);
+    if (a && +a[1] >= 14) return Promise.resolve('camera');
+    return choixSourcePhoto();
+  }
   // Petit volet en bas d'écran : 'camera', 'galerie' ou null (annulé en touchant à côté)
   function choixSourcePhoto() {
     return new Promise(ok => {
